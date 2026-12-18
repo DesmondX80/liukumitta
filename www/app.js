@@ -23,19 +23,46 @@
   let audio = null;
 
   // --- Anturi ---
+  // Sovelluksessa (Android) natiivi Accel-plugin suurella taajuudella, selaimessa devicemotion.
+  const Cap = window.Capacitor;
+  const isNative = !!(Cap && Cap.isNativePlatform && Cap.isNativePlatform());
+  const Accel = isNative ? Cap.registerPlugin('Accel') : null;
+  let sensorInfo = '';
+
+  function feed(t, x, y) {
+    const main = settings.axis === 'y' ? y : x;
+    const side = settings.axis === 'y' ? x : y;
+    const res = detector.push({ t, ax: main, ay: side });
+    sampleCount++;
+    if (res) onResult(res);
+  }
+
   function onMotion(e) {
     // Raaka kiihtyvyys painovoiman kanssa: tasaisella pinnalla painovoima on vakio-offset,
     // jonka bias-korjaus poistaa. Varalla painovoimaton kiihtyvyys.
     const a = e.accelerationIncludingGravity && e.accelerationIncludingGravity.x != null
       ? e.accelerationIncludingGravity : e.acceleration;
     if (!a || a.x == null) return;
-    const t = e.timeStamp / 1000;
-    const main = settings.axis === 'y' ? a.y : a.x;
-    const side = settings.axis === 'y' ? a.x : a.y;
-    const res = detector.push({ t, ax: main, ay: side });
-    sampleCount++;
-    if (res) onResult(res);
+    feed(e.timeStamp / 1000, a.x, a.y);
     updateStatus();
+  }
+
+  function onNativeSamples(d) {
+    for (let i = 0; i < d.t.length; i++) feed(d.t[i], d.x[i], d.y[i]);
+    updateStatus();
+  }
+
+  async function startNative() {
+    const info = await Accel.info();
+    if (!info.available) throw new Error('Laitteessa ei ole kiihtyvyysanturia.');
+    sensorInfo = `${info.name}, max ${Math.round(info.maxRateHz)} Hz`;
+    await Accel.addListener('samples', onNativeSamples);
+    await Accel.addListener('paused', () => { detector.reset(); });
+    await Accel.start();
+    // Paluu taustalta: anturi käyntiin uudelleen
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') { detector.reset(); Accel.start(); }
+    });
   }
 
   let shownState = '';
@@ -64,7 +91,7 @@
     if (Math.abs(res.residualV) > 0.05) warns.push('Epävarma mittaus (drifti suuri).');
     $('details').innerHTML =
       `siirtymä ${(Math.abs(res.dx) * 1000).toFixed(0)} mm · ${res.duration.toFixed(1)} s · ` +
-      `${res.rate.toFixed(0)} Hz` + warns.map((w) => `<br><span class="warn">${w}</span>`).join('');
+      `${res.rate.toFixed(0)} Hz` + (sensorInfo ? `<br>${sensorInfo}` : '') + warns.map((w) => `<br><span class="warn">${w}</span>`).join('');
     addHistory(mm, warns.length > 0);
     plot(res.trace);
     if (settings.beep) beep(1320, 0.12);
@@ -130,20 +157,26 @@
   // --- Käynnistys ---
   async function start() {
     try {
-      if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') {
-        const p = await DeviceMotionEvent.requestPermission(); // iOS
-        if (p !== 'granted') throw new Error('Liikeanturin lupa evättiin.');
+      if (isNative) {
+        await startNative();
+      } else {
+        if (typeof DeviceMotionEvent === 'undefined') throw new Error('Laitteessa ei ole liikeanturia.');
+        if (typeof DeviceMotionEvent.requestPermission === 'function') {
+          const p = await DeviceMotionEvent.requestPermission(); // iOS
+          if (p !== 'granted') throw new Error('Liikeanturin lupa evättiin.');
+        }
+        window.addEventListener('devicemotion', onMotion);
       }
-      if (typeof DeviceMotionEvent === 'undefined') throw new Error('Laitteessa ei ole liikeanturia.');
     } catch (e) {
       alert(e.message || e);
       return;
     }
     beep(0, 0.01); // avaa äänikontekstin käyttäjän painalluksella
-    window.addEventListener('devicemotion', onMotion);
     $('intro').hidden = true;
     $('live').hidden = false;
-    try { wakeLock = await navigator.wakeLock.request('screen'); } catch (e) { /* ei tukea */ }
+    if (!isNative) {
+      try { wakeLock = await navigator.wakeLock.request('screen'); } catch (e) { /* ei tukea */ }
+    }
     setTimeout(() => {
       if (!sampleCount) showError('Anturidataa ei tule. Avaa sivu HTTPS-osoitteesta puhelimella.');
     }, 2000);

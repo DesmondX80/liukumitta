@@ -1,7 +1,7 @@
 'use strict';
 // Päivitä versio aina kun sovelluksen tiedostot muuttuvat, jotta puhelin hakee uudet.
-const CACHE = 'liukumitta-v1';
-const ASSETS = ['./', 'index.html', 'app.js', 'measure.js', 'style.css', 'manifest.webmanifest',
+const CACHE = 'liukumitta-v2';
+const ASSETS = ['./', 'index.html', 'app.js', 'measure.js', 'capacitor.js', 'style.css', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 
 self.addEventListener('install', (e) => {

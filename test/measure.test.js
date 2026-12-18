@@ -104,3 +104,19 @@ test('liian pitkä liike hylätään', () => {
   const rs = run(s);
   assert.ok(rs[0] && rs[0].error);
 });
+
+test('natiivi 400 Hz: tarkempi ja riittävän nopea', () => {
+  const errs = [];
+  const t0 = Date.now();
+  for (let seed = 1; seed <= 20; seed++) {
+    const D = 0.1 + (seed % 5) * 0.1;
+    const [r] = run(simulate({ D, T: 0.7 + D, hz: 400, seed, noise: 0.05, biasDrift: 0.05, jitter: 0.0002 }));
+    assert.ok(r && !r.error, `seed ${seed}`);
+    errs.push(Math.abs(r.dx - D) * 1000);
+  }
+  const ms = Date.now() - t0;
+  errs.sort((x, y) => x - y);
+  console.log(`  400 Hz: mediaani ${errs[10].toFixed(1)} mm, max ${errs[19].toFixed(1)} mm, ${ms} ms / 20 mittausta`);
+  assert.ok(errs[19] < 8);
+  assert.ok(ms < 5000);
+});

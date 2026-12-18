@@ -1,0 +1,50 @@
+name: Android APK
+
+on:
+  push:
+    branches: [main]
+    paths: ['www/**', 'android/**', 'package.json', 'package-lock.json', 'capacitor.config.json', '.github/workflows/android.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+      - run: npm ci
+      - run: npm test
+      - run: npx cap sync android
+      - name: Build debug APK
+        working-directory: android
+        run: ./gradlew assembleDebug --no-daemon
+      - run: cp android/app/build/outputs/apk/debug/app-debug.apk liukumitta.apk
+      - uses: actions/upload-artifact@v5
+        with:
+          name: liukumitta-apk
+          path: liukumitta.apk
+      # Pysyvä latauslinkki: .../releases/download/apk-latest/liukumitta.apk
+      - name: Publish to release apk-latest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete apk-latest --yes --cleanup-tag || true
+          gh release create apk-latest liukumitta.apk \
+            --title "Liukumitta APK (uusin, build ${{ github.run_number }})" \
+            --notes "Rakennettu commitista ${{ github.sha }}. Asenna lataamalla tiedosto puhelimeen ja avaamalla se." \
+            --target ${{ github.sha }}

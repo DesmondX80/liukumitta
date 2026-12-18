@@ -2,8 +2,22 @@
 
 Mittanauha puhelimella. Puhelinta liu'utetaan pöytää pitkin mitattavan välin yli, ja sovellus laskee pituuden kiihtyvyysanturista.
 
-Selainsovellus (PWA), joka toimii Androidilla (Chrome) ja iPhonella (Safari) ilman asennusta.
-Julkaistaan GitHub Pagesiin: https://desmondx80.github.io/liukumitta/
+- **Android-sovellus (APK):** https://github.com/DesmondX80/liukumitta/releases/download/apk-latest/liukumitta.apk
+- **Selainversio (PWA)**, toimii myös iPhonella: https://desmondx80.github.io/liukumitta/
+
+## Android-sovellus
+
+Lataa APK puhelimella yllä olevasta linkistä ja avaa se. Puhelin kysyy lupaa asentaa tuntemattomasta lähteestä.
+GitHub Actions rakentaa uuden APK:n jokaisesta pushista mainiin (`.github/workflows/android.yml`) ja korvaa
+`apk-latest`-releasen tiedoston. Uusi versio asentuu vanhan päälle, koska kaikki APK:t allekirjoitetaan repossa
+olevalla debug-avaimella (`android/app/liukumitta-debug.keystore`, vain henkilökohtaiseen käyttöön).
+
+Sovelluksessa anturia luetaan natiivisti (`AccelPlugin.java`) laitteen suurimmalla taajuudella, tyypillisesti
+200–500 Hz. Selaimessa taajuus on noin 60 Hz. Sovellus käyttää kalibroimatonta kiihtyvyysanturia, jos laitteessa
+on sellainen, jotta valmistajan oma suodatus ei sotke mittausta. Mittauksen tiedoissa näkyy anturin nimi ja taajuus.
+
+Paikallinen rakennus: `npm ci && npm run apk` (vaatii Java 21:n ja Android SDK:n, `ANDROID_HOME`).
+Kun web-koodia (`www/`) muutetaan, aja `npm run sync` tai `npm run apk` uudelleen.
 
 ## Käyttö
 
@@ -39,6 +53,7 @@ ja laskee yhtenä kumpareena takaisin nollaan.
 ### Tarkkuus
 
 - Simuloidulla datalla (60 Hz, kohina ja bias-drifti) virheen mediaani on noin 3 mm (`npm test`).
+- 400 Hz:n simulaatiossa (natiivi anturi) mediaani on noin 1,5 mm.
 - Oikealla puhelimella tarkkuus jää heikommaksi. Virhettä aiheuttavat kitkan nykiminen, kallistus,
   anturin sisäinen suodatus ja selaimen matala näytteistystaajuus (Android Chrome tyypillisesti 60 Hz).
 - Parhaat tulokset saa liu'uttamalla nopeasti ja suoraan, esimerkiksi viivainta tai seinää vasten.
@@ -58,12 +73,13 @@ Rakenne:
 |---|---|
 | `www/measure.js` | Mittauslogiikka: tunnistin, integrointi, kalibrointi. Ei selainriippuvuuksia. |
 | `www/app.js` | Käyttöliittymä, anturin luku, asetukset |
+| `android/app/src/main/java/fi/desmondx80/liukumitta/AccelPlugin.java` | Natiivi anturiluku (Capacitor-plugin) |
 | `test/measure.test.js` | Testit synteettisellä anturidatalla |
 
 ## Jatkokehitys
 
 - [ ] Testaus oikealla puhelimella ja raakadatan tallennus (CSV), jotta algoritmia voi virittää oikealla datalla
-- [ ] Android-sovellus (Capacitor) ja natiivi anturiluku 200+ Hz:llä, kuten voicecamissa
+- [x] Android-sovellus (Capacitor) ja natiivi anturiluku 200+ Hz:llä
 - [ ] Puhelimen leveys automaattisesti laitemallin perusteella
 - [ ] Gyroskoopin hyödyntäminen: kiertymän tunnistus ja hylkäys
 - [ ] Pidempien matkojen mittaus useassa osassa (puhelin nostetaan ja liu'utetaan uudelleen)
