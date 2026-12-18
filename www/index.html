@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#111317">
+  <title>Liukumitta</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Liukumitta</h1>
+      <button id="settingsBtn" class="icon" aria-label="Asetukset">⚙︎</button>
+    </header>
+
+    <section id="intro" class="card">
+      <ol>
+        <li>Laita puhelin näyttö ylöspäin tasaiselle pinnalle.</li>
+        <li>Aseta puhelimen <b>oikea reuna</b> mitattavan välin <b>vasempaan päähän</b>.</li>
+        <li>Pidä paikallaan, kunnes näkyy <b>Liu'uta</b>.</li>
+        <li>Liu'uta puhelinta suoraan oikealle yhdellä vedolla, kunnes sen <b>vasen reuna</b> on välin <b>oikeassa päässä</b>.</li>
+        <li>Pidä taas paikallaan. Mitta tulee näkyviin.</li>
+      </ol>
+      <button id="startBtn" class="primary">Aloita</button>
+    </section>
+
+    <section id="live" hidden>
+      <div id="status" class="status waiting">Pidä paikallaan…</div>
+      <div id="result" class="result">–</div>
+      <div id="details" class="details"></div>
+      <canvas id="plot" width="600" height="160" aria-label="Kiihtyvyys ja nopeus"></canvas>
+      <div class="row">
+        <button id="calibBtn">Kalibroi tällä mittauksella</button>
+      </div>
+      <h2>Historia</h2>
+      <ul id="history"></ul>
+    </section>
+  </main>
+
+  <dialog id="settings">
+    <form method="dialog">
+      <h2>Asetukset</h2>
+      <label>Puhelimen mitta liikesuunnassa (mm)
+        <input id="width" type="number" step="0.1" min="30" max="200" inputmode="decimal">
+      </label>
+      <p class="muted">Sivuttain liu'utettaessa tämä on puhelimen leveys. Katso se puhelimesi teknisistä tiedoista, tai mittaa se kerran viivaimella.</p>
+      <label>Kalibrointikerroin
+        <input id="scale" type="number" step="0.001" min="0.5" max="2" inputmode="decimal">
+      </label>
+      <label>Liikeakseli
+        <select id="axis">
+          <option value="x">Sivuttain (puhelin pystyssä)</option>
+          <option value="y">Pitkittäin (puhelin vaakatasossa)</option>
+        </select>
+      </label>
+      <label class="check"><input id="beep" type="checkbox"> Piippaus kun valmis</label>
+      <div class="row">
+        <button value="cancel">Peruuta</button>
+        <button id="saveSettings" value="ok" class="primary">Tallenna</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="calib">
+    <form method="dialog">
+      <h2>Kalibrointi</h2>
+      <p>Mittaa ensin tunnetun pituinen väli (esim. viivaimen 30 cm) ja syötä sen oikea pituus.</p>
+      <label>Oikea pituus (mm)
+        <input id="trueLen" type="number" step="0.1" min="1" inputmode="decimal">
+      </label>
+      <div class="row">
+        <button value="cancel">Peruuta</button>
+        <button id="doCalib" value="ok" class="primary">Kalibroi</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="measure.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

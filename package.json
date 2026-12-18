@@ -1,0 +1,10 @@
+{
+  "name": "liukumitta",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Mittanauha puhelimella: liu'uta puhelin mitattavan välin yli",
+  "scripts": {
+    "test": "node --test test/measure.test.js",
+    "serve": "npx --yes http-server www -p 8080"
+  }
+}
